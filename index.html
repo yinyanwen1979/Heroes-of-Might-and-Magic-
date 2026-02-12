@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚔️ 战棋SLG - MVP</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Crimson+Text:ital,wght@0,400;0,700;1,400&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Crimson Text', serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #e8e0d5;
+        }
+        
+        h1 {
+            font-family: 'Cinzel', serif;
+            color: #c9a227;
+            text-shadow: 0 0 20px rgba(201, 162, 39, 0.5);
+            margin-bottom: 20px;
+            font-size: 2rem;
+        }
+        
+        .game-container {
+            display: flex;
+            gap: 30px;
+            align-items: flex-start;
+        }
+        
+        .grid-container {
+            background: linear-gradient(135deg, #252525 0%, #1a1a1a 100%);
+            padding: 20px;
+            border-radius: 15px;
+            border: 3px solid #c9a227;
+            box-shadow: 0 0 30px rgba(201, 162, 39, 0.3);
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(6, 70px);
+            grid-template-rows: repeat(6, 70px);
+            gap: 2px;
+        }
+        
+        .tile {
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, #2d4a3e 0%, #1e3528 100%);
+            border: 1px solid #3d5a4e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        
+        .tile:hover {
+            background: linear-gradient(135deg, #3d5a4e 0%, #2d4a3e 100%);
+            box-shadow: inset 0 0 20px rgba(201, 162, 39, 0.3);
+        }
+        
+        .tile.highlight {
+            background: linear-gradient(135deg, #4a3d2d 0%, #3d2d1e 100%);
+            box-shadow: inset 0 0 15px rgba(201, 162, 39, 0.5);
+            animation: pulse 1s ease-in-out infinite;
+        }
+        
+        .tile.attack-range {
+            background: linear-gradient(135deg, #4a2d2d 0%, #3d1e1e 100%);
+            box-shadow: inset 0 0 15px rgba(200, 50, 50, 0.5);
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .unit {
+            width: 55px;
+            height: 55px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+        }
+        
+        .unit:hover {
+            transform: scale(1.1);
+        }
+        
+        .unit.player {
+            background: linear-gradient(135deg, #4a90d9 0%, #2d5a8a 100%);
+            border: 3px solid #7ab8ff;
+        }
+        
+        .unit.enemy {
+            background: linear-gradient(135deg, #d94a4a 0%, #8a2d2d 100%);
+            border: 3px solid #ff7a7a;
+        }
+        
+        .unit.selected {
+            box-shadow: 0 0 25px rgba(201, 162, 39, 0.8);
+            animation: selected-pulse 0.8s ease-in-out infinite;
+        }
+        
+        @keyframes selected-pulse {
+            0%, 100% { box-shadow: 0 0 25px rgba(201, 162, 39, 0.8); }
+            50% { box-shadow: 0 0 40px rgba(201, 162, 39, 1); }
+        }
+        
+        .hp-bar {
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 45px;
+            height: 6px;
+            background: #333;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        
+        .hp-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #44ff44, #22cc22);
+            transition: width 0.3s ease;
+        }
+        
+        .hp-fill.low {
+            background: linear-gradient(90deg, #ff4444, #cc2222);
+        }
+        
+        .hp-fill.medium {
+            background: linear-gradient(90deg, #ffcc00, #cc9900);
+        }
+        
+        .panel {
+            background: linear-gradient(135deg, #252525 0%, #1a1a1a 100%);
+            padding: 20px;
+            border-radius: 15px;
+            border: 2px solid #3a3a3a;
+            min-width: 250px;
+        }
+        
+        .panel h2 {
+            font-family: 'Cinzel', serif;
+            color: #c9a227;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #3a3a3a;
+        }
+        
+        .info-item {
+            margin-bottom: 12px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+        }
+        
+        .info-label {
+            font-size: 12px;
+            color: #8a8070;
+            margin-bottom: 4px;
+        }
+        
+        .info-value {
+            font-size: 16px;
+            color: #e8e0d5;
+        }
+        
+        .turn-indicator {
+            font-family: 'Cinzel', serif;
+            font-size: 18px;
+            padding: 12px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .turn-indicator.player-turn {
+            background: linear-gradient(135deg, #2d5a8a 0%, #1a3a5a 100%);
+            border: 2px solid #4a90d9;
+            color: #7ab8ff;
+        }
+        
+        .turn-indicator.enemy-turn {
+            background: linear-gradient(135deg, #8a2d2d 0%, #5a1a1a 100%);
+            border: 2px solid #d94a4a;
+            color: #ff7a7a;
+        }
+        
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .action-btn {
+            padding: 12px 20px;
+            background: linear-gradient(135deg, #3d3d3d 0%, #2d2d2d 100%);
+            border: 2px solid #4a4a4a;
+            border-radius: 8px;
+            color: #e8e0d5;
+            font-family: inherit;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .action-btn:hover {
+            background: linear-gradient(135deg, #4a4a4a 0%, #3d3d3d 100%);
+            border-color: #c9a227;
+        }
+        
+        .action-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .action-btn.end-turn {
+            background: linear-gradient(135deg, #8a6a2d 0%, #5a4a1a 100%);
+            border-color: #c9a227;
+        }
+        
+        .log-container {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .log-entry {
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 13px;
+        }
+        
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+        
+        .log-entry.player-action {
+            color: #7ab8ff;
+        }
+        
+        .log-entry.enemy-action {
+            color: #ff7a7a;
+        }
+        
+        .log-entry.system {
+            color: #c9a227;
+        }
+        
+        .victory-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+        
+        .victory-text {
+            font-family: 'Cinzel', serif;
+            font-size: 4rem;
+            color: #c9a227;
+            text-shadow: 0 0 50px rgba(201, 162, 39, 0.8);
+            margin-bottom: 30px;
+            animation: victory-glow 1s ease-in-out infinite;
+        }
+        
+        @keyframes victory-glow {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.05); opacity: 0.9; }
+        }
+        
+        .restart-btn {
+            padding: 15px 40px;
+            font-family: 'Cinzel', serif;
+            font-size: 18px;
+            background: linear-gradient(135deg, #c9a227 0%, #8b6914 100%);
+            border: none;
+            border-radius: 10px;
+            color: #1a1a1a;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .restart-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(201, 162, 39, 0.6);
+        }
+        
+        .damage-popup {
+            position: absolute;
+            font-family: 'Cinzel', serif;
+            font-size: 20px;
+            font-weight: bold;
+            color: #ff4444;
+            text-shadow: 0 0 10px rgba(255, 68, 68, 0.8);
+            pointer-events: none;
+            animation: damage-float 1s ease-out forwards;
+            z-index: 10;
+        }
+        
+        @keyframes damage-float {
+            0% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-30px); }
+        }
+        
+        .instructions {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            color: #8a8070;
+        }
+        
+        .instructions p {
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <h1>⚔️ 战棋SLG - MVP</h1>
+    
+    <div class="instructions">
+        <p>🎯 点击我方单位选择 → 点击绿色格子移动 → 点击红色格子攻击 → 结束回合</p>
+    </div>
+    
+    <div class="game-container">
+        <div class="grid-container">
+            <div class="grid" id="grid"></div>
+        </div>
+        
+        <div class="panel">
+            <div class="turn-indicator player-turn" id="turnIndicator">🛡️ 我方回合</div>
+            
+            <h2>📊 单位信息</h2>
+            <div id="unitInfo">
+                <p style="color: #8a8070;">选择一个单位查看信息</p>
+            </div>
+            
+            <div class="action-buttons">
+                <button class="action-btn end-turn" onclick="endTurn()">⚔️ 结束回合</button>
+                <button class="action-btn" onclick="restartGame()">🔄 重新开始</button>
+            </div>
+            
+            <div class="log-container">
+                <h2 style="font-size: 14px; margin-bottom: 10px; color: #8a8070;">📜 战斗日志</h2>
+                <div id="combatLog"></div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="victory-overlay" id="victoryOverlay" style="display: none;">
+        <div class="victory-text" id="victoryText">🏆 胜利!</div>
+        <button class="restart-btn" onclick="restartGame()">🔄 再来一局</button>
+    </div>
+
+    <script>
+        // 游戏状态
+        const GRID_SIZE = 6;
+        let grid = [];
+        let units = [];
+        let selectedUnit = null;
+        let currentTurn = 'player';
+        let gameOver = false;
+        
+        // 单位类
+        class Unit {
+            constructor(id, type, team, row, col, stats) {
+                this.id = id;
+                this.type = type; // 'warrior', 'archer', 'mage'
+                this.team = team; // 'player', 'enemy'
+                this.row = row;
+                this.col = col;
+                this.stats = stats;
+                this.maxHp = stats.hp;
+                this.hasMoved = false;
+                this.hasAttacked = false;
+            }
+            
+            get icon() {
+                switch(this.type) {
+                    case 'warrior': return '⚔️';
+                    case 'archer': return '🏹';
+                    case 'mage': return '🔮';
+                    default: return '❓';
+                }
+            }
+            
+            get movementRange() {
+                switch(this.type) {
+                    case 'warrior': return 3;
+                    case 'archer': return 2;
+                    case 'mage': return 2;
+                    default: return 2;
+                }
+            }
+            
+            get attackRange() {
+                switch(this.type) {
+                    case 'warrior': return 1;
+                    case 'archer': return 3;
+                    case 'mage': return 2;
+                    default: return 1;
+                }
+            }
+            
+            get attack() {
+                switch(this.type) {
+                    case 'warrior': return 8;
+                    case 'archer': return 6;
+                    case 'mage': return 10;
+                    default: return 5;
+                }
+            }
+            
+            get defense() {
+                switch(this.type) {
+                    case 'warrior': return 5;
+                    case 'archer': return 3;
+                    case 'mage': return 2;
+                    default: return 3;
+                }
+            }
+        }
+        
+        // 初始化游戏
+        function initGame() {
+            createGrid();
+            createUnits();
+            renderGrid();
+            updateTurnIndicator();
+            addLog('⚔️ 战斗开始！选择单位开始行动。', 'system');
+        }
+        
+        // 创建网格
+        function createGrid() {
+            grid = [];
+            for (let row = 0; row < GRID_SIZE; row++) {
+                grid[row] = [];
+                for (let col = 0; col < GRID_SIZE; col++) {
+                    grid[row][col] = {
+                        row,
+                        col,
+                        unit: null
+                    };
+                }
+            }
+        }
+        
+        // 创建单位
+        function createUnits() {
+            units = [];
+            
+            // 玩家单位
+            units.push(new Unit(1, 'warrior', 'player', 4, 1, { hp: 20 }));
+            units.push(new Unit(2, 'archer', 'player', 4, 2, { hp: 15 }));
+            
+            // 敌方单位
+            units.push(new Unit(3, 'warrior', 'enemy', 1, 4, { hp: 18 }));
+            units.push(new Unit(4, 'archer', 'enemy', 1, 3, { hp: 14 }));
+            
+            // 将单位放置到网格
+            units.forEach(unit => {
+                grid[unit.row][unit.col].unit = unit;
+            });
+        }
+        
+        // 渲染网格
+        function renderGrid() {
+            const gridEl = document.getElementById('grid');
+            gridEl.innerHTML = '';
+            
+            for (let row = 0; row < GRID_SIZE; row++) {
+                for (let col = 0; col < GRID_SIZE; col++) {
+                    const tile = document.createElement('div');
+                    tile.className = 'tile';
+                    tile.dataset.row = row;
+                    tile.dataset.col = col;
+                    tile.onclick = () => handleTileClick(row, col);
+                    
+                    const cell = grid[row][col];
+                    if (cell.unit) {
+                        const unitEl = createUnitElement(cell.unit);
+                        tile.appendChild(unitEl);
+                    }
+                    
+                    gridEl.appendChild(tile);
+                }
+            }
+        }
+        
+        // 创建单位元素
+        function createUnitElement(unit) {
+            const unitEl = document.createElement('div');
+            unitEl.className = `unit ${unit.team}`;
+            if (unit === selectedUnit) {
+                unitEl.classList.add('selected');
+            }
+            unitEl.textContent = unit.icon;
+            
+            // HP 条
+            const hpBar = document.createElement('div');
+            hpBar.className = 'hp-bar';
+            const hpFill = document.createElement('div');
+            const hpPercent = (unit.stats.hp / unit.maxHp) * 100;
+            hpFill.className = 'hp-fill';
+            if (hpPercent <= 30) hpFill.classList.add('low');
+            else if (hpPercent <= 60) hpFill.classList.add('medium');
+            hpFill.style.width = `${hpPercent}%`;
+            hpBar.appendChild(hpFill);
+            unitEl.appendChild(hpBar);
+            
+            return unitEl;
+        }
+        
+        // 处理格子点击
+        function handleTileClick(row, col) {
+            if (gameOver || currentTurn !== 'player') return;
+            
+            const cell = grid[row][col];
+            const clickedUnit = cell.unit;
+            
+            // 如果点击了已选择的单位，取消选择
+            if (clickedUnit === selectedUnit) {
+                deselectUnit();
+                return;
+            }
+            
+            // 如果选择了我方单位
+            if (clickedUnit && clickedUnit.team === 'player') {
+                if (clickedUnit.hasMoved && clickedUnit.hasAttacked) {
+                    addLog(`${clickedUnit.icon} ${clickedUnit.type} 已经行动过了`, 'system');
+                    return;
+                }
+                selectUnit(clickedUnit);
+                return;
+            }
+            
+            // 如果已选择单位
+            if (selectedUnit) {
+                // 移动
+                if (!cell.unit && isValidMove(selectedUnit, row, col)) {
+                    moveUnit(selectedUnit, row, col);
+                    return;
+                }
+                
+                // 攻击
+                if (clickedUnit && clickedUnit.team === 'enemy' && isValidAttack(selectedUnit, row, col)) {
+                    attackUnit(selectedUnit, clickedUnit);
+                    return;
+                }
+            }
+            
+            // 点击无效区域，取消选择
+            deselectUnit();
+        }
+        
+        // 选择单位
+        function selectUnit(unit) {
+            selectedUnit = unit;
+            renderGrid();
+            highlightMoves(unit);
+            updateUnitInfo(unit);
+        }
+        
+        // 取消选择
+        function deselectUnit() {
+            selectedUnit = null;
+            clearHighlights();
+            updateUnitInfo(null);
+        }
+        
+        // 高亮可移动格子
+        function highlightMoves(unit) {
+            clearHighlights();
+            
+            if (unit.hasMoved) return;
+            
+            const tiles = document.querySelectorAll('.tile');
+            tiles.forEach(tile => {
+                const row = parseInt(tile.dataset.row);
+                const col = parseInt(tile.dataset.col);
+                
+                if (isValidMove(unit, row, col) && !grid[row][col].unit) {
+                    tile.classList.add('highlight');
+                }
+                
+                if (!unit.hasAttacked && isValidAttack(unit, row, col)) {
+                    tile.classList.add('attack-range');
+                }
+            });
+        }
+        
+        // 清除高亮
+        function clearHighlights() {
+            document.querySelectorAll('.tile').forEach(tile => {
+                tile.classList.remove('highlight', 'attack-range');
+            });
+        }
+        
+        // 检查是否有效移动
+        function isValidMove(unit, row, col) {
+            const distance = Math.abs(unit.row - row) + Math.abs(unit.col - col);
+            return distance <= unit.movementRange;
+        }
+        
+        // 检查是否有效攻击
+        function isValidAttack(unit, row, col) {
+            const distance = Math.abs(unit.row - row) + Math.abs(unit.col - col);
+            return distance <= unit.attackRange;
+        }
+        
+        // 移动单位
+        function moveUnit(unit, row, col) {
+            // 清除旧位置
+            grid[unit.row][unit.col].unit = null;
+            
+            // 更新位置
+            unit.row = row;
+            unit.col = col;
+            unit.hasMoved = true;
+            
+            // 设置新位置
+            grid[row][col].unit = unit;
+            
+            addLog(`${unit.icon} ${unit.type} 移动到 (${row}, ${col})`, 'player-action');
+            
+            renderGrid();
+            highlightMoves(unit);
+            
+            // 如果已经攻击过，停止选择
+            if (unit.hasAttacked) {
+                deselectUnit();
+            }
+        }
+        
+        // 攻击单位
+        function attackUnit(attacker, defender) {
+            const damage = Math.max(1, attacker.attack - defender.defense + Math.floor(Math.random() * 3) - 1);
+            defender.stats.hp -= damage;
+            
+            attacker.hasAttacked = true;
+            attacker.hasMoved = true;
+            
+            addLog(`${attacker.icon} ${attacker.type} 攻击 ${defender.icon} ${defender.type}，造成 ${damage} 点伤害！`, 'player-action');
+            
+            // 显示伤害数字
+            showDamage(defender.row, defender.col, damage);
+            
+            // 检查是否消灭
+            if (defender.stats.hp <= 0) {
+                addLog(`💀 ${defender.icon} ${defender.type} 被击败！`, 'system');
+                grid[defender.row][defender.col].unit = null;
+                units = units.filter(u => u !== defender);
+                
+                checkVictory();
+            }
+            
+            renderGrid();
+            deselectUnit();
+        }
+        
+        // 显示伤害数字
+        function showDamage(row, col, damage) {
+            const tiles = document.querySelectorAll('.tile');
+            const tileIndex = row * GRID_SIZE + col;
+            const tile = tiles[tileIndex];
+            
+            const damagePopup = document.createElement('div');
+            damagePopup.className = 'damage-popup';
+            damagePopup.textContent = `-${damage}`;
+            tile.appendChild(damagePopup);
+            
+            setTimeout(() => {
+                damagePopup.remove();
+            }, 1000);
+        }
+        
+        // 结束回合
+        function endTurn() {
+            if (gameOver) return;
+            
+            deselectUnit();
+            
+            // 重置我方单位行动状态
+            units.filter(u => u.team === 'player').forEach(unit => {
+                unit.hasMoved = false;
+                unit.hasAttacked = false;
+            });
+            
+            // 切换回合
+            currentTurn = 'enemy';
+            updateTurnIndicator();
+            
+            addLog('⚔️ 敌方回合...', 'system');
+            
+            // AI 行动
+            setTimeout(() => {
+                aiTurn();
+            }, 1000);
+        }
+        
+        // AI 回合
+        function aiTurn() {
+            const enemies = units.filter(u => u.team === 'enemy');
+            const players = units.filter(u => u.team === 'player');
+            
+            if (enemies.length === 0 || players.length === 0) return;
+            
+            let actionIndex = 0;
+            
+            function processNextEnemy() {
+                if (actionIndex >= enemies.length || gameOver) {
+                    // AI 回合结束
+                    enemies.forEach(unit => {
+                        unit.hasMoved = false;
+                        unit.hasAttacked = false;
+                    });
+                    currentTurn = 'player';
+                    updateTurnIndicator();
+                    addLog('🛡️ 我方回合', 'system');
+                    return;
+                }
+                
+                const enemy = enemies[actionIndex];
+                actionIndex++;
+                
+                // AI 简单逻辑：找到最近的我方单位并攻击
+                let target = null;
+                let minDist = Infinity;
+                
+                players.forEach(player => {
+                    if (player.stats.hp > 0) {
+                        const dist = Math.abs(enemy.row - player.row) + Math.abs(enemy.col - player.col);
+                        if (dist < minDist) {
+                            minDist = dist;
+                            target = player;
+                        }
+                    }
+                });
+                
+                if (target) {
+                    // 尝试攻击
+                    if (isValidAttack(enemy, target.row, target.col)) {
+                        // 攻击
+                        setTimeout(() => {
+                            attackUnitAI(enemy, target);
+                            setTimeout(processNextEnemy, 800);
+                        }, 500);
+                    } else {
+                        // 移动并尝试攻击
+                        let bestMove = null;
+                        let bestDist = minDist;
+                        
+                        for (let r = 0; r < GRID_SIZE; r++) {
+                            for (let c = 0; c < GRID_SIZE; c++) {
+                                if (isValidMove(enemy, r, c) && !grid[r][c].unit) {
+                                    const dist = Math.abs(r - target.row) + Math.abs(c - target.col);
+                                    if (dist < bestDist) {
+                                        bestDist = dist;
+                                        bestMove = { row: r, col: c };
+                                    }
+                                }
+                            }
+                        }
+                        
+                        if (bestMove) {
+                            // 移动
+                            grid[enemy.row][enemy.col].unit = null;
+                            enemy.row = bestMove.row;
+                            enemy.col = bestMove.col;
+                            grid[bestMove.row][bestMove.col].unit = enemy;
+                            addLog(`${enemy.icon} ${enemy.type} 移动到 (${bestMove.row}, ${bestMove.col})`, 'enemy-action');
+                            renderGrid();
+                            
+                            // 尝试攻击
+                            setTimeout(() => {
+                                if (isValidAttack(enemy, target.row, target.col)) {
+                                    attackUnitAI(enemy, target);
+                                }
+                                setTimeout(processNextEnemy, 800);
+                            }, 500);
+                        } else {
+                            processNextEnemy();
+                        }
+                    }
+                } else {
+                    processNextEnemy();
+                }
+            }
+            
+            processNextEnemy();
+        }
+        
+        // AI 攻击
+        function attackUnitAI(attacker, defender) {
+            const damage = Math.max(1, attacker.attack - defender.defense + Math.floor(Math.random() * 3) - 1);
+            defender.stats.hp -= damage;
+            
+            attacker.hasAttacked = true;
+            attacker.hasMoved = true;
+            
+            addLog(`${attacker.icon} ${attacker.type} 攻击 ${defender.icon} ${defender.type}，造成 ${damage} 点伤害！`, 'enemy-action');
+            
+            showDamage(defender.row, defender.col, damage);
+            
+            if (defender.stats.hp <= 0) {
+                addLog(`💀 ${defender.icon} ${defender.type} 被击败！`, 'system');
+                grid[defender.row][defender.col].unit = null;
+                units = units.filter(u => u !== defender);
+                
+                checkVictory();
+            }
+            
+            renderGrid();
+        }
+        
+        // 检查胜利条件
+        function checkVictory() {
+            const players = units.filter(u => u.team === 'player');
+            const enemies = units.filter(u => u.team === 'enemy');
+            
+            if (players.length === 0) {
+                showVictory(false);
+            } else if (enemies.length === 0) {
+                showVictory(true);
+            }
+        }
+        
+        // 显示胜利界面
+        function showVictory(playerWon) {
+            gameOver = true;
+            const overlay = document.getElementById('victoryOverlay');
+            const text = document.getElementById('victoryText');
+            
+            if (playerWon) {
+                text.textContent = '🏆 胜利!';
+                text.style.color = '#c9a227';
+                addLog('🎉 战斗胜利！所有敌人被击败！', 'system');
+            } else {
+                text.textContent = '💀 失败...';
+                text.style.color = '#ff4444';
+                addLog('💀 战斗失败...我方单位全部被击败', 'system');
+            }
+            
+            overlay.style.display = 'flex';
+        }
+        
+        // 更新回合指示器
+        function updateTurnIndicator() {
+            const indicator = document.getElementById('turnIndicator');
+            if (currentTurn === 'player') {
+                indicator.textContent = '🛡️ 我方回合';
+                indicator.className = 'turn-indicator player-turn';
+            } else {
+                indicator.textContent = = '👹 敌方回合';
+                indicator.className = 'turn-indicator enemy-turn';
+            }
+        }
+        
+        // 更新单位信息面板
+        function updateUnitInfo(unit) {
+            const infoEl = document.getElementById('unitInfo');
+            
+            if (!unit) {
+                infoEl.innerHTML = '<p style="color: #8a8070;">选择一个单位查看信息</p>';
+                return;
+            }
+            
+            const hpPercent = Math.round((unit.stats.hp / unit.maxHp) * 100);
+            
+            infoEl.innerHTML = `
+                <div class="info-item">
+                    <div class="info-label">类型</div>
+                    <div class="info-value">${unit.icon} ${unit.type}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">生命值</div>
+                    <div class="info-value">❤️ ${unit.stats.hp} / ${unit.maxHp} (${hpPercent}%)</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">攻击力</div>
+                    <div class="info-value">⚔️ ${unit.attack}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">防御力</div>
+                    <div class="info-value">🛡️ ${unit.defense}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">移动范围</div>
+                    <div class="info-value">👟 ${unit.movementRange}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">攻击范围</div>
+                    <div class="info-value">🎯 ${unit.attackRange}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">状态</div>
+                    <div class="info-value">${unit.hasAttacked ? '⚔️ 已行动' : '🟢 可行动'}</div>
+                </div>
+            `;
+        }
+        
+        // 添加日志
+        function addLog(message, type) {
+            const logEl = document.getElementById('combatLog');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}-action`;
+            entry.textContent = message;
+            logEl.insertBefore(entry, logEl.firstChild);
+        }
+        
+        // 重新开始游戏
+        function restartGame() {
+            document.getElementById('victoryOverlay').style.display = 'none';
+            selectedUnit = null;
+            currentTurn = 'player';
+            gameOver = false;
+            document.getElementById('combatLog').innerHTML = '';
+            
+            initGame();
+        }
+        
+        // 启动游戏
+        initGame();
+    </script>
+</body>
+</html>
